@@ -69,6 +69,8 @@ mod startup_report;
 mod tablet;
 mod ui_state;
 mod window_frame;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod x11_scale;
 
 use photocraft_engine::Session;
 use photocraft_engine::presets::PresetsExt;
@@ -586,6 +588,10 @@ fn main() -> eframe::Result {
     photocraft_engine::malloc_tuning::apply();
     // The git commit of a dev build's checkout, for `--version` and About (build.rs, #5247).
     photocraft_engine::build_info::set_checkout(option_env!("PHOTOCRAFT_CHECKOUT_SHA"));
+    // Apply before logger/font/session setup; a successful re-exec must not repeat side effects.
+    // `x11_scale::apply` skips native Wayland itself.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    x11_scale::apply();
     // Then, so the panic hook and every start-up warning are recorded (`logging`).
     let logger = logging::install();
     crash_guard::install_hook();
